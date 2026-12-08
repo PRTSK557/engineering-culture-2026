@@ -1,0 +1,8 @@
+# Хуки перед комітом: форматер і лінтер ruff тієї самої версії, що в .venv.
+# Поставити: .venv/bin/pre-commit install
+repos:
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: v0.17.6
+    hooks:
+      - id: ruff-format
+      - id: ruff-check
