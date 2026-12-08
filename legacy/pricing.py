@@ -27,43 +27,55 @@ OTHER_REGION_DELIVERY = 150
 OTHER_REGION_DELIVERY_ABOVE_FREE_TOTAL = 100
 
 
-def calculate_order_total(items, customer_type, promo_code, region):
+def _minus_percent(amount, rate):
+    return amount - amount * rate
+
+
+def _items_total(items):
     total = 0
     for item in items:
-        if item["quantity"] > 0:
-            if item["price"] > 0:
-                line = item["price"] * item["quantity"]
-                if item["quantity"] >= BULK_QUANTITY:
-                    line = line - line * BULK_DISCOUNT
-                total = total + line
+        if not (item["quantity"] > 0 and item["price"] > 0):
+            continue
+        line = item["price"] * item["quantity"]
+        if item["quantity"] >= BULK_QUANTITY:
+            line = _minus_percent(line, BULK_DISCOUNT)
+        total = total + line
+    return total
 
-    if customer_type in CUSTOMER_DISCOUNTS:
-        high_tier_discount, low_tier_discount = CUSTOMER_DISCOUNTS[customer_type]
-        if total > HIGH_TIER_TOTAL:
-            total = total - total * high_tier_discount
-        elif total > LOW_TIER_TOTAL:
-            total = total - total * low_tier_discount
 
+def _apply_customer_discount(total, customer_type):
+    if customer_type not in CUSTOMER_DISCOUNTS:
+        return total
+    high_tier_discount, low_tier_discount = CUSTOMER_DISCOUNTS[customer_type]
+    if total > HIGH_TIER_TOTAL:
+        return _minus_percent(total, high_tier_discount)
+    if total > LOW_TIER_TOTAL:
+        return _minus_percent(total, low_tier_discount)
+    return total
+
+
+def _apply_promo(total, promo_code):
     if promo_code == "WELCOME":
-        total = total - total * WELCOME_DISCOUNT
-    if promo_code == "SPRING":
-        if total > SPRING_MIN_TOTAL:
-            total = total - SPRING_DISCOUNT_AMOUNT
+        return _minus_percent(total, WELCOME_DISCOUNT)
+    if promo_code == "SPRING" and total > SPRING_MIN_TOTAL:
+        return total - SPRING_DISCOUNT_AMOUNT
+    return total
 
+
+def _delivery_cost(total, region):
     if region == "local":
-        delivery = 0
-    elif region == "national":
-        if total > FREE_DELIVERY_TOTAL:
-            delivery = 0
-        else:
-            delivery = NATIONAL_DELIVERY
-    else:
-        if total > FREE_DELIVERY_TOTAL:
-            delivery = OTHER_REGION_DELIVERY_ABOVE_FREE_TOTAL
-        else:
-            delivery = OTHER_REGION_DELIVERY
+        return 0
+    above_free_total = total > FREE_DELIVERY_TOTAL
+    if region == "national":
+        return 0 if above_free_total else NATIONAL_DELIVERY
+    return OTHER_REGION_DELIVERY_ABOVE_FREE_TOTAL if above_free_total else OTHER_REGION_DELIVERY
 
-    total = total + delivery
+
+def calculate_order_total(items, customer_type, promo_code, region):
+    total = _items_total(items)
+    total = _apply_customer_discount(total, customer_type)
+    total = _apply_promo(total, promo_code)
+    total = total + _delivery_cost(total, region)
     if total < 0:
         total = 0
     return round(total, 2)
