@@ -43,10 +43,20 @@ def _items_total(items):
     return total
 
 
+def _customer_discounts(customer_type):
+    # Порівняння, а не `in` по словнику: як і раніше, будь-яке значення без
+    # знижки просто пропускається, навіть нехешоване.
+    for name, discounts in CUSTOMER_DISCOUNTS.items():
+        if customer_type == name:
+            return discounts
+    return None
+
+
 def _apply_customer_discount(total, customer_type):
-    if customer_type not in CUSTOMER_DISCOUNTS:
+    discounts = _customer_discounts(customer_type)
+    if discounts is None:
         return total
-    high_tier_discount, low_tier_discount = CUSTOMER_DISCOUNTS[customer_type]
+    high_tier_discount, low_tier_discount = discounts
     if total > HIGH_TIER_TOTAL:
         return _minus_percent(total, high_tier_discount)
     if total > LOW_TIER_TOTAL:
