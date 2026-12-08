@@ -78,8 +78,17 @@ make test
 make lint
 ```
 
-`make test` проганяє тести, `make lint` перевіряє код лінтером. Обидві команди
+`make test` проганяє тести, `make lint` перевіряє форматування
+(`ruff format --check`) і правила лінтера (`ruff check`). Обидві команди
 мають бути зеленими перед кожним pull request.
+
+Ті самі перевірки можна запускати перед кожним комітом автоматично:
+
+```bash
+.venv/bin/pre-commit install
+```
+
+Відформатувати код: `.venv/bin/python -m ruff format .`
 
 ## Що тут навмисно недороблено
 
