@@ -47,6 +47,15 @@ curl http://127.0.0.1:8000/health
 | `PATCH /items/{id}` | змінити назву, опис або статус; не передані поля лишаються як були |
 | `DELETE /items/{id}` | прибрати подію з афіші: 204, а для неіснуючої 404 |
 
+Приклади запитів:
+
+```bash
+curl -X POST http://127.0.0.1:8000/items -H "Content-Type: application/json" -d '{"title": "Концерт у парку"}'
+curl "http://127.0.0.1:8000/items?status=in_progress&sort=-created_at"
+curl -X PATCH http://127.0.0.1:8000/items/1 -H "Content-Type: application/json" -d '{"status": "done"}'
+curl -X DELETE http://127.0.0.1:8000/items/1
+```
+
 ## Конфігурація
 
 Усі налаштування сервіс читає зі змінних оточення в `src/app/config.py`.
