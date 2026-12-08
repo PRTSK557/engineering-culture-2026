@@ -10,12 +10,12 @@ BULK_DISCOUNT = 0.05
 
 HIGH_TIER_TOTAL = 1000
 LOW_TIER_TOTAL = 500
-REGULAR_HIGH_TIER_DISCOUNT = 0.1
-REGULAR_LOW_TIER_DISCOUNT = 0.05
-VIP_HIGH_TIER_DISCOUNT = 0.15
-VIP_LOW_TIER_DISCOUNT = 0.1
-STAFF_HIGH_TIER_DISCOUNT = 0.2
-STAFF_LOW_TIER_DISCOUNT = 0.15
+# Знижка за тип клієнта: (сума понад HIGH_TIER_TOTAL, сума понад LOW_TIER_TOTAL).
+CUSTOMER_DISCOUNTS = {
+    "regular": (0.1, 0.05),
+    "vip": (0.15, 0.1),
+    "staff": (0.2, 0.15),
+}
 
 WELCOME_DISCOUNT = 0.05
 SPRING_MIN_TOTAL = 300
@@ -37,21 +37,12 @@ def calculate_order_total(items, customer_type, promo_code, region):
                     line = line - line * BULK_DISCOUNT
                 total = total + line
 
-    if customer_type == "regular":
+    if customer_type in CUSTOMER_DISCOUNTS:
+        high_tier_discount, low_tier_discount = CUSTOMER_DISCOUNTS[customer_type]
         if total > HIGH_TIER_TOTAL:
-            total = total - total * REGULAR_HIGH_TIER_DISCOUNT
+            total = total - total * high_tier_discount
         elif total > LOW_TIER_TOTAL:
-            total = total - total * REGULAR_LOW_TIER_DISCOUNT
-    elif customer_type == "vip":
-        if total > HIGH_TIER_TOTAL:
-            total = total - total * VIP_HIGH_TIER_DISCOUNT
-        elif total > LOW_TIER_TOTAL:
-            total = total - total * VIP_LOW_TIER_DISCOUNT
-    elif customer_type == "staff":
-        if total > HIGH_TIER_TOTAL:
-            total = total - total * STAFF_HIGH_TIER_DISCOUNT
-        elif total > LOW_TIER_TOTAL:
-            total = total - total * STAFF_LOW_TIER_DISCOUNT
+            total = total - total * low_tier_discount
 
     if promo_code == "WELCOME":
         total = total - total * WELCOME_DISCOUNT
