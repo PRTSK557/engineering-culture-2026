@@ -18,6 +18,14 @@ class ItemCreate(BaseModel):
     status: ItemStatus = ItemStatus.new
 
 
+class ItemUpdate(BaseModel):
+    """Часткове оновлення: змінюються тільки передані поля."""
+
+    title: str | None = Field(default=None, min_length=1, max_length=200)
+    description: str | None = None
+    status: ItemStatus | None = None
+
+
 class Item(ItemCreate):
     id: int
     created_at: datetime
