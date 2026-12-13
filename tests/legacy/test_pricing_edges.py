@@ -50,7 +50,7 @@ def test_line_with_zero_price_adds_nothing():
 
 
 def test_single_item_costs_its_price():
-    assert total(one(70)) == 71
+    assert total(one(70)) == 70
 
 
 def test_lines_are_summed():
