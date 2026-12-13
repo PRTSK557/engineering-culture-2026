@@ -1,3 +1,5 @@
+[![CI](https://github.com/PRTSK557/engineering-culture-2026/actions/workflows/ci.yml/badge.svg)](https://github.com/PRTSK557/engineering-culture-2026/actions/workflows/ci.yml)
+
 # Афіша подій
 
 ## Призначення
