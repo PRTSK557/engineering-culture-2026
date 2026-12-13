@@ -5,53 +5,87 @@
 будете на ЛР3, і ті самі тести мають лишитись зеленими без жодної правки.
 """
 
+BULK_QUANTITY = 10
+BULK_DISCOUNT = 0.05
 
-def calculate_order_total(items, customer_type, promo_code, region):
+HIGH_TIER_TOTAL = 1000
+LOW_TIER_TOTAL = 500
+# Знижка за тип клієнта: (сума понад HIGH_TIER_TOTAL, сума понад LOW_TIER_TOTAL).
+CUSTOMER_DISCOUNTS = {
+    "regular": (0.1, 0.05),
+    "vip": (0.15, 0.1),
+    "staff": (0.2, 0.15),
+}
+
+WELCOME_DISCOUNT = 0.05
+SPRING_MIN_TOTAL = 300
+SPRING_DISCOUNT_AMOUNT = 50
+
+FREE_DELIVERY_TOTAL = 800
+NATIONAL_DELIVERY = 60
+OTHER_REGION_DELIVERY = 150
+OTHER_REGION_DELIVERY_ABOVE_FREE_TOTAL = 100
+
+
+def _minus_percent(amount, rate):
+    return amount - amount * rate
+
+
+def _items_total(items):
     total = 0
     for item in items:
-        if item["quantity"] > 0:
-            if item["price"] > 0:
-                line = item["price"] * item["quantity"]
-                if item["quantity"] >= 10:
-                    line = line - line * 0.05
-                total = total + line
+        if not (item["quantity"] > 0 and item["price"] > 0):
+            continue
+        line = item["price"] * item["quantity"]
+        if item["quantity"] >= BULK_QUANTITY:
+            line = _minus_percent(line, BULK_DISCOUNT)
+        total = total + line
+    return total
 
-    if customer_type == "regular":
-        if total > 1000:
-            total = total - total * 0.1
-        elif total > 500:
-            total = total - total * 0.05
-    elif customer_type == "vip":
-        if total > 1000:
-            total = total - total * 0.15
-        elif total > 500:
-            total = total - total * 0.1
-    elif customer_type == "staff":
-        if total > 1000:
-            total = total - total * 0.2
-        elif total > 500:
-            total = total - total * 0.15
 
+def _customer_discounts(customer_type):
+    # Порівняння, а не `in` по словнику: як і раніше, будь-яке значення без
+    # знижки просто пропускається, навіть нехешоване.
+    for name, discounts in CUSTOMER_DISCOUNTS.items():
+        if customer_type == name:
+            return discounts
+    return None
+
+
+def _apply_customer_discount(total, customer_type):
+    discounts = _customer_discounts(customer_type)
+    if discounts is None:
+        return total
+    high_tier_discount, low_tier_discount = discounts
+    if total > HIGH_TIER_TOTAL:
+        return _minus_percent(total, high_tier_discount)
+    if total > LOW_TIER_TOTAL:
+        return _minus_percent(total, low_tier_discount)
+    return total
+
+
+def _apply_promo(total, promo_code):
     if promo_code == "WELCOME":
-        total = total - total * 0.05
-    if promo_code == "SPRING":
-        if total > 300:
-            total = total - 50
+        return _minus_percent(total, WELCOME_DISCOUNT)
+    if promo_code == "SPRING" and total > SPRING_MIN_TOTAL:
+        return total - SPRING_DISCOUNT_AMOUNT
+    return total
 
+
+def _delivery_cost(total, region):
     if region == "local":
-        delivery = 0
-    elif region == "national":
-        if total > 800:
-            delivery = 0
-        else:
-            delivery = 60
-    else:
-        if total > 800:
-            delivery = 100
-        else:
-            delivery = 150
+        return 0
+    above_free_total = total > FREE_DELIVERY_TOTAL
+    if region == "national":
+        return 0 if above_free_total else NATIONAL_DELIVERY
+    return OTHER_REGION_DELIVERY_ABOVE_FREE_TOTAL if above_free_total else OTHER_REGION_DELIVERY
 
-    total = total + delivery
+
+def calculate_order_total(items, customer_type, promo_code, region):
+    total = _items_total(items)
+    total = _apply_customer_discount(total, customer_type)
+    total = _apply_promo(total, promo_code)
+    total = total + _delivery_cost(total, region)
     if total < 0:
         total = 0
     return round(total, 2)
