@@ -1,8 +1,8 @@
-# 0003. Межа на довжину опису події: 2000 символів
+﻿# 0003. Межа на довжину опису події: 2000 символів
 
 ## Статус
 
-Прийнято, 16.12.2026, https://github.com/PRTSK557/engineering-culture-2026/pull/PR_NUMBER
+Прийнято, 16.12.2026, https://github.com/PRTSK557/engineering-culture-2026/pull/33
 
 ## Контекст
 
