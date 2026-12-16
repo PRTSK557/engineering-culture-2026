@@ -33,7 +33,8 @@ curl -s http://127.0.0.1:8000/health
 Очікувано: `{"status":"ok","version":"0.1.1"}`. Порожня відповідь або
 `Connection refused` означає, що процес не піднявся: дивіться логи нижче.
 
-Службове зведення (очікувано 200; 503 означає, що не задано `INTERNAL_API_KEY`):
+Службове зведення, у коду з `main` (очікувано 200; 503 означає, що не задано
+`INTERNAL_API_KEY`; 404 означає образ 0.1.1 або старший, де `/summary` ще немає):
 
 ```bash
 curl -s -o /dev/null -w "%{http_code}\n" -H "X-Internal-Key: $INTERNAL_API_KEY" http://127.0.0.1:8000/summary

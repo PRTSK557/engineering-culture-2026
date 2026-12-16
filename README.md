@@ -82,11 +82,12 @@ curl http://127.0.0.1:8000/items
 Лише Docker:
 
 ```bash
-docker run --rm -p 8000:8000 ghcr.io/prtsk557/engineering-culture-2026:v0.1.0
+docker run --rm -p 8000:8000 -e APP_ENV=production ghcr.io/prtsk557/engineering-culture-2026:v0.1.1
 ```
 
 Перевірка та сама: `curl http://127.0.0.1:8000/health` має віддати
-`"version":"0.1.0"`. Список змін між версіями в [CHANGELOG.md](CHANGELOG.md).
+`"version":"0.1.1"`. Без `-e APP_ENV=...` версія 0.1.1 не стартує, розбір у
+[docs/rollback.md](docs/rollback.md). Список змін між версіями в [CHANGELOG.md](CHANGELOG.md).
 
 ## Конфігурація
 
