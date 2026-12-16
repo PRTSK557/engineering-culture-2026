@@ -5,6 +5,10 @@ from enum import Enum
 
 from pydantic import BaseModel, Field
 
+# Верхня межа опису. Анонсу події з місцем, часом і програмою вистачає двох
+# тисяч символів; без межі один запит кладе в пам'ять процесу скільки завгодно.
+DESCRIPTION_MAX_LENGTH = 2000
+
 
 class ItemStatus(str, Enum):
     new = "new"
@@ -14,7 +18,7 @@ class ItemStatus(str, Enum):
 
 class ItemCreate(BaseModel):
     title: str = Field(min_length=1, max_length=200)
-    description: str = ""
+    description: str = Field(default="", max_length=DESCRIPTION_MAX_LENGTH)
     status: ItemStatus = ItemStatus.new
 
 
@@ -22,7 +26,7 @@ class ItemUpdate(BaseModel):
     """Часткове оновлення: змінюються тільки передані поля."""
 
     title: str | None = Field(default=None, min_length=1, max_length=200)
-    description: str | None = None
+    description: str | None = Field(default=None, max_length=DESCRIPTION_MAX_LENGTH)
     status: ItemStatus | None = None
 
 
