@@ -3,10 +3,11 @@
 import csv
 import io
 import os
+import re
 from abc import ABC, abstractmethod
 from collections import Counter
 
-from fastapi import APIRouter, Response
+from fastapi import APIRouter, HTTPException, Response
 
 from app.models import Item
 from app.storage import storage
@@ -15,6 +16,8 @@ router = APIRouter(prefix="/reports")
 
 FIELDS = ("id", "title", "status", "created_at")
 EXPORT_DIR = "exports"
+# Лише ім'я файла: без тек, без .. і без абсолютних шляхів.
+SAFE_FILENAME = re.compile(r"[\w-]+\.csv")
 
 
 def _as_row(item: Item) -> list[str]:
@@ -27,8 +30,7 @@ def build_csv(items: list[Item]) -> str:
     writer = csv.writer(buffer)
     writer.writerow(FIELDS)
     for item in items:
-        # write_row приймає список значень і екранує їх сам.
-        writer.write_row(_as_row(item))
+        writer.writerow(_as_row(item))
     return buffer.getvalue()
 
 
@@ -60,6 +62,11 @@ def summary() -> dict[str, int]:
 @router.get("/export.csv")
 def export_csv(filename: str = "items.csv") -> Response:
     """Віддає CSV і лишає копію у теці експорту."""
+    if not SAFE_FILENAME.fullmatch(filename):
+        raise HTTPException(
+            status_code=422,
+            detail="filename: лише латиниця, цифри, _ і -, з розширенням .csv, без тек",
+        )
     content = ReportFormatterFactory.create("csv").render(storage.list_all())
     os.makedirs(EXPORT_DIR, exist_ok=True)
     with open(os.path.join(EXPORT_DIR, filename), "w", encoding="utf-8", newline="") as handle:
