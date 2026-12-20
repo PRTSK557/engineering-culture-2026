@@ -1,17 +1,70 @@
-"""HTTP-шар сервісу: чотири ендпойнти і нічого зайвого."""
+"""HTTP-шар сервісу: ендпойнти, рядок логу і лічильники на кожен запит."""
 
-from fastapi import FastAPI, HTTPException, Response
+import logging
+import time
+import uuid
+
+from fastapi import FastAPI, HTTPException, Request, Response
 
 from app import __version__
 from app.config import settings
+from app.logs import level_for_status, log_event
+from app.metrics import metrics
 from app.models import Item, ItemCreate, ItemStatus, ItemUpdate
 from app.storage import storage
 from app.summary import router as summary_router
 
 app = FastAPI(title=settings.app_name, version=__version__, lifespan=settings.lifespan)
 
-print(f"Стартує {settings.app_name}, оточення {settings.app_env}")
+log_event("service.start", app=settings.app_name, env=settings.app_env, version=__version__)
 app.include_router(summary_router)
+
+
+@app.middleware("http")
+async def log_requests(request: Request, call_next):
+    """Один запит це один рядок JSON і один крок лічильників.
+
+    Падіння всередині ендпойнта теж потрапляє і в лог (status 500, клас
+    винятку), і в errors_total, а виняток летить далі до uvicorn: без цього
+    try аварія проходила б повз лог, і доступність лишалась би 100%.
+    """
+    request_id = uuid.uuid4().hex[:16]
+    started = time.perf_counter()
+    try:
+        response = await call_next(request)
+    except Exception as error:
+        duration_ms = round((time.perf_counter() - started) * 1000, 2)
+        metrics.observe(500, duration_ms)
+        log_event(
+            "request",
+            logging.ERROR,
+            request_id=request_id,
+            method=request.method,
+            path=request.url.path,
+            status=500,
+            duration_ms=duration_ms,
+            error=type(error).__name__,
+        )
+        raise
+    duration_ms = round((time.perf_counter() - started) * 1000, 2)
+    metrics.observe(response.status_code, duration_ms)
+    log_event(
+        "request",
+        level_for_status(response.status_code),
+        request_id=request_id,
+        method=request.method,
+        path=request.url.path,
+        status=response.status_code,
+        duration_ms=duration_ms,
+    )
+    response.headers["X-Request-ID"] = request_id
+    return response
+
+
+@app.get("/metrics")
+def get_metrics() -> dict:
+    """Лічильники з моменту старту процесу: запити, 5xx, коди відповіді, p95."""
+    return metrics.snapshot()
 
 
 @app.get("/health")
@@ -35,7 +88,7 @@ def list_items(status: ItemStatus | None = None, sort: str = "created_at") -> li
 @app.post("/items", response_model=Item, status_code=201)
 def create_item(payload: ItemCreate) -> Item:
     item = storage.add(payload)
-    print(f"Створено запис {item.id}")
+    log_event("item.created", item_id=item.id, status_value=item.status.value)
     return item
 
 
