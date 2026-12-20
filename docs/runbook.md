@@ -76,6 +76,41 @@ docker logs --tail 50 -f afisha
 `RuntimeError: Змінна оточення APP_ENV не задана` означає, що контейнер
 запущено без `-e APP_ENV=...`.
 
+## Сервіс віддає 500
+
+Ознака: клієнти скаржаться на помилки, `/health` при цьому може бути 200.
+Розбір реального випадку:
+[docs/postmortems/2026-12-20-items-500-zero-division.md](postmortems/2026-12-20-items-500-zero-division.md).
+
+1. Чи є 5xx і скільки (`errors_total` проти `requests_total`):
+
+```bash
+curl -s http://127.0.0.1:8000/metrics
+```
+
+2. Коли почалось, який шлях і який виняток (поле `error`):
+
+```bash
+grep '"status": 500' service.log | head -1
+grep -c '"status": 500' service.log
+grep '"level": "error"' service.log | grep -o '"path": "[^"]*", "status": 500.*' | sort | uniq -c
+```
+
+3. Де саме: трасування в тому самому файлі, одразу після рядка з 500:
+
+```bash
+grep -m1 -A40 '"status": 500' service.log | grep -E 'File "|Error'
+```
+
+4. Перше, що робимо: прибираємо зміну, яка це принесла (revert або гілка, що
+   відключає модуль, через pull request), і лише потім виправляємо. Перевірка
+   відновлення: healthcheck і навантаження довше за півтори хвилини без 500:
+
+```bash
+python3 tools/healthcheck.py http://127.0.0.1:8000; echo $?
+python3 tools/load.py --seconds 120
+```
+
 ## Як відкотити реліз
 
 Повний розбір з логами і часом: [docs/rollback.md](rollback.md). Відкат
