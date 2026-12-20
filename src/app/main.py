@@ -76,7 +76,9 @@ def health() -> dict[str, str]:
 
 
 @app.get("/items", response_model=list[Item])
-def list_items(status: ItemStatus | None = None, sort: str = "created_at") -> list[Item]:
+def list_items(
+    status: ItemStatus | None = None, sort: str = "created_at", q: str | None = None
+) -> list[Item]:
     newest_first = sort.startswith("-")
     field = sort.lstrip("-")
     if field != "created_at":
@@ -84,6 +86,10 @@ def list_items(status: ItemStatus | None = None, sort: str = "created_at") -> li
     items = storage.list_all()
     if status is not None:
         items = [item for item in items if item.status == status]
+    needle = (q or "").strip().casefold()
+    if needle:
+        # Підрядок у назві без урахування регістру; опис свідомо не шукаємо (#4).
+        items = [item for item in items if needle in item.title.casefold()]
     return sorted(items, key=lambda item: item.created_at, reverse=newest_first)
 
 
