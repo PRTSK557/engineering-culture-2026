@@ -19,6 +19,9 @@
 | `PATCH /items/{id}` | змінити назву, опис або статус; не передані поля лишаються як були |
 | `DELETE /items/{id}` | прибрати подію з афіші: 204, а для неіснуючої 404 |
 | `GET /summary` | службове текстове зведення для розсилки, лише із заголовком `X-Internal-Key` |
+| `GET /metrics` | лічильники з моменту старту: `requests_total`, `errors_total` (5xx), коди відповіді, `duration_ms_p95` |
+
+Кожен запит пише в stdout один рядок JSON і повертає заголовок `X-Request-ID`.
 
 ## Вимоги
 
@@ -132,11 +135,11 @@ make lint
 ## Документація
 
 - Сайт документації: https://prtsk557.github.io/engineering-culture-2026/
-- Тека [docs/](docs/): [runbook](docs/runbook.md), [безпека](docs/security.md),
+- Тека [docs/](docs/): [runbook](docs/runbook.md), [SLO](docs/slo.md), [безпека](docs/security.md),
   [рішення (ADR)](docs/adr/), [відкат релізу](docs/rollback.md)
 - [CHANGELOG.md](CHANGELOG.md), [SECURITY.md](SECURITY.md)
 - Правила роботи з гілками, комітами і pull request:
   [CONTRIBUTING.md](CONTRIBUTING.md)
 
-Що тут свідомо недороблено: сервіс пише повідомлення через `print`, а не через
-журнал, і розмежування доступу до змін подій немає.
+Що тут свідомо недороблено: розмежування доступу до змін подій немає, а
+лічильники `/metrics` живуть у пам'яті і обнуляються після перезапуску.

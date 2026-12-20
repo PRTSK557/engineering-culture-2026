@@ -34,13 +34,37 @@ curl -s http://127.0.0.1:8000/health
 `Connection refused` означає, що процес не піднявся: дивіться логи нижче.
 
 Службове зведення, у коду з `main` (очікувано 200; 503 означає, що не задано
-`INTERNAL_API_KEY`; 404 означає образ 0.1.1 або старший, де `/summary` ще немає):
+`INTERNAL_API_KEY`; 404 означає образ 0.1.1 або старіший, де `/summary` ще немає):
 
 ```bash
 curl -s -o /dev/null -w "%{http_code}\n" -H "X-Internal-Key: $INTERNAL_API_KEY" http://127.0.0.1:8000/summary
 ```
 
+Перевірка з кодом виходу (0 живий, 1 відповів не 200, 2 не відповів за 3 с):
+
+```bash
+python3 tools/healthcheck.py http://127.0.0.1:8000; echo $?
+```
+
+Стан сервісу з моменту старту: запити, 5xx, коди відповіді, p95 у мс
+(цілі в [docs/slo.md](slo.md)):
+
+```bash
+curl -s http://127.0.0.1:8000/metrics
+```
+
 ## Де логи
+
+Логи це stdout сервісу, один рядок JSON на подію: `ts` (UTC), `level`,
+`event`, а в рядках `"event": "request"` ще `request_id`, `method`, `path`,
+`status`, `duration_ms`. Той самий `request_id` клієнт отримує заголовком
+`X-Request-ID`. Локально вони там, куди перенаправлено `make run`:
+
+```bash
+make run > service.log 2>&1
+grep '"level": "error"' service.log | tail -20        # 5xx і падіння, з полем error
+grep '"request_id": "<id зі скарги>"' service.log     # один конкретний запит
+```
 
 Контейнер пише в stdout, буферизацію вимкнено (`PYTHONUNBUFFERED=1`):
 
@@ -48,7 +72,7 @@ curl -s -o /dev/null -w "%{http_code}\n" -H "X-Internal-Key: $INTERNAL_API_KEY" 
 docker logs --tail 50 -f afisha
 ```
 
-Локально `make run` пише в той самий термінал. Рядок
+Рядок
 `RuntimeError: Змінна оточення APP_ENV не задана` означає, що контейнер
 запущено без `-e APP_ENV=...`.
 

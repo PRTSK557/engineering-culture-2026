@@ -4,6 +4,7 @@
 
 - [Runbook](runbook.md), що робити, коли сервіс не відповідає
 - [Відкат релізу](rollback.md), як 0.1.1 відкотили на 0.1.0
+- [SLO](slo.md), що вимірюємо, цілі і error budget
 - [Безпека](security.md), модель загроз, витік ключа, залежності
 - [ADR 0001](adr/0001-code-style.md), стиль коду і форматер
 - [ADR 0002](adr/0002-pricing-refactoring.md), рефакторинг pricing.py
